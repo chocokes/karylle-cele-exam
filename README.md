@@ -5,6 +5,10 @@ One codebase runs on Android phones and tablets, iPhones and iPads, and in deskt
 
 > All questions are **ORIGINAL AI-GENERATED PRACTICE QUESTIONS**. Scores, readiness and weighted averages are **simulator estimates, not official PRC ratings**.
 
+## Install on Android (phone only, no PC)
+
+Download the signed APK (`CELE-AI-BOARD-EXAM-SIMULATOR-v1.0.0.apk`), tap it and install. It works offline right away. To turn on AI features and cross-device sync, deploy the backend from your phone with the Render Blueprint in this repository: **[docs/PHONE-SETUP.md](docs/PHONE-SETUP.md)**.
+
 ## What it does
 
 | Area | Highlights |
