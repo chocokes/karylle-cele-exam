@@ -68,10 +68,11 @@ The Android emulator reaches your computer at `http://10.0.2.2:4000`. A physical
 ## Tests
 
 ```bash
-npm test                      # shared (89 tests) + backend (16 integration tests against real PostgreSQL, mocked AI HTTP)
+npm test                      # shared (90 tests) + backend (23 integration tests against real PostgreSQL, mocked AI HTTP)
 npm run typecheck             # shared, backend, mobile
 npm run build:web -w @karylle/mobile && node mobile/e2e/serve.mjs mobile/dist 8090 &
-node mobile/e2e/run.mjs       # 172 Playwright checks across 9 screen sizes
+node mobile/e2e/run.mjs       # 175 Playwright checks across 9 screen sizes
+python3 mobile/e2e/android_device_test.py <apk> <backend-url> <out-dir>   # release APK on an emulator/phone
 ```
 
 See [docs/TESTING.md](docs/TESTING.md) for what each suite covers and what still needs manual testing on devices.
