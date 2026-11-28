@@ -1,0 +1,26 @@
+{
+  "name": "karylle-cele-exam",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Karylle CELE Exam — AI-powered Civil Engineering Licensure Examination simulator (Philippines, PRC 2026 program).",
+  "workspaces": [
+    "shared",
+    "backend",
+    "mobile"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:mobile": "npm run start -w mobile",
+    "dev:web": "npm run web -w mobile",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w backend && npm run typecheck -w mobile",
+    "test": "npm run test -w shared && npm run test -w backend",
+    "test:e2e": "npm run test:e2e -w mobile",
+    "build:backend": "npm run build -w backend",
+    "build:web": "npm run build:web -w mobile"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
