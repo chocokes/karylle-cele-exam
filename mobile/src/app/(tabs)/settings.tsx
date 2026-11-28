@@ -69,7 +69,7 @@ export default function Settings() {
 
       <Card style={{ gap: space.md }}>
         <Txt variant="h3">Server</Txt>
-        <TextField testID="server-url" label="Backend URL" value={server} onChangeText={setServer} autoCapitalize="none" hint={`Default: ${api.defaultUrl}`} />
+        <TextField testID="server-url" label="Backend URL" value={server} onChangeText={setServer} autoCapitalize="none" hint={api.defaultUrl ? `Default: ${api.defaultUrl}` : 'e.g. https://karylle-cele-api.onrender.com'} placeholder="https://your-backend.onrender.com" />
         <Button title="Save & test connection" size="sm" variant="secondary" onPress={() => void testServer()} />
         {serverMsg ? <Banner tone={serverMsg.startsWith('Connected') ? 'success' : 'danger'} message={serverMsg} /> : null}
       </Card>

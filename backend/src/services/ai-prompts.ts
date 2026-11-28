@@ -45,7 +45,7 @@ Requirements for every question:
 - exactly four choices labeled A, B, C, D; exactly one correct; all choices plausible and distinct.
 - each wrong choice must come from a specific, realistic student mistake. Set "mistake_category" to one of: ${MISTAKE_CATEGORIES.join(', ')} and give a one-sentence "rationale". For the correct choice set mistake_category to null and rationale to "Correct answer.".
 - vary the position of the correct answer.
-- computational items: include "verification": {"expression": "<pure arithmetic expression using numbers only, + - * / ^ ( ) and functions sqrt, sin, cos, tan (radians), sind, cosd, tand (degrees), ln, log10, exp, abs, pi>", "expected_value": <number equal to the correct choice value>, "unit": "<unit>"}. For conceptual items set "verification" to null.
+- computational items: include "verification": {"expression": "<pure arithmetic expression using numbers only, + - * / ^ ( ) and functions sqrt, sin, cos, tan (radians), sind, cosd, tand (degrees), ln, log10, exp, abs, pi>", "expected_value": <number equal to the correct choice value>, "unit": "<unit of expected_value, written exactly like the unit in the choices>"}. The expression must give the answer in the SAME unit as the choices. For conceptual items set "verification" to null.
 - "estimated_time_seconds" realistic for a board examinee (30–600).
 - "sources": 1–3 general references (textbook titles or code names), no invented clause numbers.
 

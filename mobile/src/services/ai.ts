@@ -27,7 +27,7 @@ export async function generateQuestions(input: { subject: SubjectCode; topic?: s
   const res = await api.request<{ summary: GenerationSummary; questions: Question[] }>('/api/ai/generate', {
     method: 'POST',
     body: { verify: true, ...input },
-    timeoutMs: 180_000,
+    timeoutMs: 300_000,
   });
   await putQuestions(res.questions);
   return res;
@@ -38,7 +38,7 @@ export async function generateMany(input: { subject: SubjectCode; topic?: string
   const all: Question[] = [];
   let remaining = input.total;
   while (remaining > 0) {
-    const n = Math.min(10, remaining);
+    const n = Math.min(5, remaining);
     const res = await generateQuestions({ ...input, count: n });
     all.push(...res.questions);
     remaining -= n;
@@ -59,7 +59,7 @@ export async function explainAnswer(q: Question, selected: ChoiceLabel | null, l
   return api.request<ExplainResponse>('/api/ai/explain', {
     method: 'POST',
     body: { questionId: q.id, selected, language, includeSimilar, question: q },
-    timeoutMs: 90_000,
+    timeoutMs: 180_000,
   });
 }
 
@@ -70,7 +70,7 @@ export async function similarQuestions(q: Question, count = 1) {
 }
 
 export async function verifyQuestion(id: string) {
-  const res = await api.request<{ question: Question; validation: Question['validation']; review: any }>(`/api/ai/verify/${id}`, { method: 'POST', timeoutMs: 90_000 });
+  const res = await api.request<{ question: Question; validation: Question['validation']; review: any }>(`/api/ai/verify/${id}`, { method: 'POST', timeoutMs: 180_000 });
   if (res.question) await putQuestions([res.question]);
   return res;
 }
@@ -110,7 +110,7 @@ export async function loadConversation(id: string): Promise<ConversationCache> {
 export async function sendTutorMessage(input: { conversationId?: string | null; message: string; language: ExplanationLanguage; verifyWithGemini?: boolean; questionId?: string }) {
   const res = await api.request<{ conversation: TutorConversation; userMessage: ConversationCache['messages'][number]; assistantMessage: ConversationCache['messages'][number]; fallbackUsed: boolean }>(
     '/api/tutor/messages',
-    { method: 'POST', body: input, timeoutMs: 120_000 },
+    { method: 'POST', body: input, timeoutMs: 240_000 },
   );
   const prev = useData.getState().conversations[res.conversation.id];
   await putConversation({

@@ -20,7 +20,7 @@ const SYMBOLS: Record<string, string> = {
   approx: '≈', infty: '∞', int: '∫', sum: 'Σ', prod: 'Π', partial: '∂', nabla: '∇', circ: '°', degree: '°',
   rightarrow: '→', to: '→', leftarrow: '←', Rightarrow: '⇒', propto: '∝', angle: '∠', perp: '⊥',
   parallel: '∥', ldots: '…', cdots: '⋯', quad: '  ', qquad: '    ', ',': ' ', ';': ' ', '!': '',
-  left: '', right: '', bar: '', vec: '', hat: '', mathrm: '', mathbf: '', displaystyle: '',
+  left: '', right: '', bar: '', vec: '', hat: '', mathrm: '', mathbf: '', displaystyle: '', rm: '', it: '', bf: '', mathit: '', textstyle: '',
   sin: 'sin', cos: 'cos', tan: 'tan', log: 'log', ln: 'ln', exp: 'exp', max: 'max', min: 'min',
 };
 
@@ -66,6 +66,8 @@ export function parseMath(src: string): MathNode[] {
     if (!m) return null;
     const name = m[1];
     i += m[0].length;
+    // As in LaTeX, a space after a font/sizing command is not printed (\rm m → m).
+    if (SYMBOLS[name] === '') while (src[i] === ' ') i++;
     if (name === 'frac' || name === 'dfrac' || name === 'tfrac') {
       skipSpaces();
       const n = readGroup();
@@ -155,6 +157,8 @@ export function parseMath(src: string): MathNode[] {
   return parseSeq();
 }
 
+const GREEK_WORDS = /\b(alpha|beta|gamma|delta|epsilon|theta|lambda|mu|sigma|tau|phi|rho|omega|eta|nu|psi|Delta|Sigma|Omega|Gamma|Phi)\b/g;
+
 function merge(nodes: MathNode[]): MathNode[] {
   const out: MathNode[] = [];
   for (const n of nodes) {
@@ -162,11 +166,21 @@ function merge(nodes: MathNode[]): MathNode[] {
     if (n.k === 'text' && last?.k === 'text') last.v += n.v;
     else out.push(n);
   }
+  // Models sometimes write Greek letters as bare words inside math ("gamma'"); show the symbols.
+  for (const n of out) if (n.k === 'text') n.v = n.v.replace(GREEK_WORDS, (w) => SYMBOLS[w] ?? w);
   return out;
 }
 
+/** Normalizes LaTeX delimiters \( … \) and \[ … \] to the app's $ … $ / $$ … $$ form. */
+export function normalizeMathDelimiters(text: string): string {
+  return text
+    .replace(/\\\[([\s\S]+?)\\\]/g, (_m, inner) => `$$${inner}$$`)
+    .replace(/\\\(([\s\S]+?)\\\)/g, (_m, inner) => `$${inner}$`);
+}
+
 /** Splits prose into text and $math$ segments. A literal dollar can be written as \$. */
-export function splitInlineMath(text: string): { math: boolean; v: string }[] {
+export function splitInlineMath(input: string): { math: boolean; v: string }[] {
+  const text = normalizeMathDelimiters(input);
   const out: { math: boolean; v: string }[] = [];
   let buf = '';
   let inMath = false;

@@ -7,7 +7,9 @@ import { secureStorage } from './secure-storage';
  * all AI calls go through the backend, which holds the API keys.
  */
 
-const DEFAULT_URL = process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'android' ? 'http://10.0.2.2:4000' : 'http://localhost:4000');
+// Phone builds ship without a hardcoded server: the user enters their backend address on the sign-in screen
+// (or Settings → Server). Web dev builds default to the local API.
+const DEFAULT_URL = (process.env.EXPO_PUBLIC_API_URL || (Platform.OS === 'web' && process.env.NODE_ENV !== 'production' ? 'http://localhost:4000' : '')).replace(/\/+$/, '');
 const URL_KEY = 'karylle.apiUrl';
 const SESSION_KEY = 'karylle.session';
 
@@ -56,6 +58,10 @@ export const api = {
   get session() {
     return session;
   },
+  /** True once a backend address is known (built in or entered by the user). */
+  get configured() {
+    return baseUrl.length > 0;
+  },
   get reachable() {
     return reachable;
   },
@@ -75,7 +81,9 @@ export const api = {
   },
 
   async setBaseUrl(url: string) {
-    baseUrl = url.replace(/\/+$/, '') || DEFAULT_URL;
+    let u = url.trim().replace(/\/+$/, '');
+    if (u && !/^https?:\/\//i.test(u)) u = `https://${u}`;
+    baseUrl = u || DEFAULT_URL;
     await secureStorage.set(URL_KEY, baseUrl);
   },
 
@@ -149,7 +157,8 @@ export const api = {
   },
 };
 
-async function rawFetch(path: string, init: RequestInit, timeoutMs = 60_000): Promise<Response> {
+async function rawFetch(path: string, init: RequestInit, timeoutMs = 75_000): Promise<Response> {
+  if (!baseUrl) throw new ApiError(0, 'no_server', 'No server address is set yet. Enter your backend URL on the sign-in screen or in Settings → Server.');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sentAt = Date.now();

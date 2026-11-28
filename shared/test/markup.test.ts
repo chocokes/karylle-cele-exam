@@ -25,3 +25,12 @@ describe('math markup', () => {
     expect(richToPlain('Cost is \\$5 and $a^2$')).toBe('Cost is $5 and a²');
   });
 });
+
+describe('model-written math', () => {
+  it('normalizes \( \) delimiters, \rm and bare Greek words', async () => {
+    const { normalizeMathDelimiters, richToPlain, mathToPlain } = await import('../src');
+    expect(normalizeMathDelimiters('span \\(L = 6\\;{\\rm m}\\) and \\[M = \\frac{wL^2}{8}\\]')).toBe('span $L = 6\\;{\\rm m}$ and $$M = \\frac{wL^2}{8}$$');
+    expect(richToPlain('span \\(L = 6\\;{\\rm m}\\)')).toBe('span L = 6 m');
+    expect(mathToPlain("gamma' = gamma_{sat} - gamma_w")).toBe("γ' = γₛₐₜ - γ_w");
+  });
+});

@@ -20,7 +20,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [showServer, setShowServer] = useState(false);
+  const [showServer, setShowServer] = useState(!api.configured);
   const [server, setServer] = useState(api.baseUrl);
 
   const submit = async () => {
@@ -29,6 +29,10 @@ export default function Login() {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email address.');
     if (password.length < 8) return setError('Password must be at least 8 characters.');
     if (mode === 'register' && !name.trim()) return setError('Enter your name.');
+    if (!server.trim()) {
+      setShowServer(true);
+      return setError('Enter your server address first (the URL of your deployed backend, e.g. https://karylle-cele-api.onrender.com).');
+    }
     setBusy(true);
     try {
       if (server !== api.baseUrl) await api.setBaseUrl(server.trim());
@@ -44,7 +48,7 @@ export default function Login() {
       router.replace('/home');
     } catch (e) {
       const err = e as ApiError;
-      setError(err.isNetwork ? `Cannot reach the server at ${api.baseUrl}. Check the server address or continue offline.` : err.message);
+      setError(err.isNetwork ? `Cannot reach the server at ${api.baseUrl || '(not set)'}. Check the address (free servers can take up to a minute to wake up — try again) or continue offline.` : err.message);
     } finally {
       setBusy(false);
     }
@@ -91,10 +95,10 @@ export default function Login() {
               <Button testID="auth-submit" title={mode === 'signin' ? 'Sign in' : 'Create account'} onPress={submit} loading={busy} full size="lg" />
               <Button testID="auth-guest" title="Continue offline without an account" variant="ghost" onPress={guest} full />
               <Row justify="space-between">
-                <Txt variant="caption" color="textMuted">Server: {api.baseUrl.replace(/^https?:\/\//, '')}</Txt>
+                <Txt variant="caption" color="textMuted">Server: {api.baseUrl ? api.baseUrl.replace(/^https?:\/\//, '') : 'not set'}</Txt>
                 <Button title={showServer ? 'Hide' : 'Change server'} size="sm" variant="ghost" onPress={() => setShowServer(!showServer)} />
               </Row>
-              {showServer ? <TextField testID="auth-server" label="Backend URL" value={server} onChangeText={setServer} autoCapitalize="none" hint="Your personal Karylle CELE Exam API (e.g. https://cele-api.example.com)." /> : null}
+              {showServer ? <TextField testID="auth-server" label="Backend URL" value={server} onChangeText={setServer} autoCapitalize="none" hint="The address of your Karylle CELE Exam backend, e.g. https://karylle-cele-api.onrender.com. Not needed for offline mode." placeholder="https://your-backend.onrender.com" /> : null}
             </Card>
           </View>
         </ScrollView>

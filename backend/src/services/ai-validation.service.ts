@@ -73,14 +73,44 @@ export function toQuestion(raw: AiGeneratedQuestion, subject: SubjectCode, fallb
  * confirms it matches (a) the stated expected value and (b) the numeric value of the keyed choice — and that no
  * other choice matches better.
  */
-export function deterministicCheck(q: Question, expectedValue?: number | null): DeterministicResult {
+const SI_PREFIX: Record<string, number> = { G: 1e9, M: 1e6, k: 1e3, c: 1e-2, m: 1e-3, 'µ': 1e-6, u: 1e-6 };
+
+/** Unit text after the number in a choice, e.g. "1.10 MN" → "MN", "45 kN·m" → "kN·m". */
+export function unitOf(text: string): string {
+  const m = /-?[\d.,]+(?:\s*(?:×|x)\s*10\^?\{?-?\d+\}?)?\s*([^\s(]+)/.exec(text.replace(/−/g, '-'));
+  return m ? m[1].trim() : '';
+}
+
+function splitPrefix(unit: string): [number, string] {
+  if (unit.length > 1 && SI_PREFIX[unit[0]] !== undefined && /^[A-Za-zΩ]/.test(unit.slice(1)) && !/^(min|mol|mph)$/.test(unit)) {
+    return [SI_PREFIX[unit[0]], unit.slice(1)];
+  }
+  return [1, unit];
+}
+
+/**
+ * Factor converting a value expressed in `from` into `to` when the units differ only by an SI prefix
+ * (kN → MN, mm → m, kPa → MPa). Returns 1 when the units are equal or unrelated.
+ */
+export function prefixFactor(from: string | undefined | null, to: string): number {
+  if (!from || !to || from === to) return 1;
+  const [fa, fb] = splitPrefix(from);
+  const [ta, tb] = splitPrefix(to);
+  return fb && fb === tb ? fa / ta : 1;
+}
+
+export function deterministicCheck(q: Question, expectedValue?: number | null, expressionUnit?: string | null): DeterministicResult {
   if (!q.verificationExpression) return { status: 'not_applicable', computed: null, detail: 'No verification expression (conceptual item).' };
-  const computed = tryEvaluate(q.verificationExpression);
+  let computed = tryEvaluate(q.verificationExpression);
   if (computed === null) return { status: 'fail', computed: null, detail: `Expression could not be evaluated: ${q.verificationExpression}` };
   if (expectedValue != null && !approxEqual(computed, expectedValue, 0.01)) {
     return { status: 'fail', computed, detail: `Expression evaluates to ${computed}, generator expected ${expectedValue}.` };
   }
   const keyed = q.choices.find((c) => c.isCorrect)!;
+  // The generator may compute in kN while the choices are written in MN (etc.): rescale by the SI prefix only.
+  const computedRaw = computed;
+  const factor = prefixFactor(expressionUnit, unitOf(keyed.text));
+  computed = computedRaw * factor;
   const keyedValue = parseNumericChoice(keyed.text);
   if (keyedValue === null) return { status: 'fail', computed, detail: `Keyed choice "${keyed.text}" has no numeric value to compare.` };
   if (!approxEqual(keyedValue, computed, 0.015)) {
@@ -93,7 +123,11 @@ export function deterministicCheck(q: Question, expectedValue?: number | null): 
   }
   const clash = q.choices.find((c) => !c.isCorrect && (() => { const v = parseNumericChoice(c.text); return v !== null && approxEqual(v, computed, 0.002); })());
   if (clash) return { status: 'fail', computed, detail: `Choice ${clash.label} has the same value as the answer.` };
-  return { status: 'pass', computed, detail: `Recomputed ${computed} matches choice ${keyed.label}.` };
+  return {
+    status: 'pass',
+    computed,
+    detail: `Recomputed ${computedRaw}${expressionUnit ? ` ${expressionUnit}` : ''}${factor !== 1 ? ` (= ${computed} ${unitOf(keyed.text)})` : ''} matches choice ${keyed.label}.`,
+  };
 }
 
 const CRITICAL = ['mathematical_correctness', 'formula_selection', 'unit_consistency', 'dimensional_consistency', 'correct_answer'] as const;
@@ -155,8 +189,8 @@ export class AiValidationService {
   }
 
   /** Full verification pipeline. Writes validation logs when a db client is given. */
-  async verify(q: Question, userId: string | null, db?: DbClient, expectedValue?: number | null): Promise<{ validation: QuestionValidation; review: GeminiReview | null; deterministic: DeterministicResult }> {
-    const det = q.origin === 'template' ? { status: 'pass' as const, computed: null, detail: 'Template question (deterministic).' } : deterministicCheck(q, expectedValue);
+  async verify(q: Question, userId: string | null, db?: DbClient, expectedValue?: number | null, expressionUnit?: string | null): Promise<{ validation: QuestionValidation; review: GeminiReview | null; deterministic: DeterministicResult }> {
+    const det = q.origin === 'template' ? { status: 'pass' as const, computed: null, detail: 'Template question (deterministic).' } : deterministicCheck(q, expectedValue, expressionUnit);
     const { review, model, error } = await this.geminiReview(q, userId);
     const validation = decideStatus(det, review, q.correct, error);
     if (db) {

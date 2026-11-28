@@ -25,10 +25,15 @@ const EnvSchema = z.object({
   SUPABASE_JWT_SECRET: z.string().optional().default(''),
   GROQ_API_KEY: z.string().optional().default(''),
   GEMINI_API_KEY: z.string().optional().default(''),
-  GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
-  GROQ_FAST_MODEL: z.string().default('llama-3.1-8b-instant'),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
-  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180000).default(45000),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
+  GROQ_FAST_MODEL: z.string().default('openai/gpt-oss-20b'),
+  /** One model or a comma-separated list tried in order when a model is overloaded (503/429) or slow. */
+  GEMINI_MODEL: z.string().default('gemini-3.8-flash,gemini-3.1-flash-lite'),
+  /** Time budget per Gemini model before moving to the next one in GEMINI_MODEL (the last model gets AI_TIMEOUT_MS). */
+  GEMINI_MODEL_TIMEOUT_MS: z.coerce.number().int().min(5000).max(300000).default(45000),
+  /** 'openai' = Gemini's OpenAI-compatible endpoint (key as Bearer token); 'native' = generateContent with x-goog-api-key. */
+  GEMINI_API_STYLE: z.enum(['openai', 'native']).default('openai'),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(300000).default(120000),
   AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(2),
   RATE_LIMIT_GENERAL_PER_15MIN: z.coerce.number().int().min(10).default(600),
   RATE_LIMIT_AUTH_PER_15MIN: z.coerce.number().int().min(3).default(30),

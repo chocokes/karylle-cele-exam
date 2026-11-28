@@ -1,0 +1,54 @@
+# Render Blueprint — deploys the Karylle CELE Exam backend + a PostgreSQL database from a phone browser:
+#   https://render.com/deploy?repo=https://github.com/<you>/<your-repo>
+# You will be asked for the values marked `sync: false` (your Groq/Gemini keys and owner email).
+services:
+  - type: web
+    name: karylle-cele-api
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to the Philippines
+    # Installs only the shared + backend workspaces (the Expo app is not needed on the server).
+    buildCommand: npm ci --include=dev --workspace shared --workspace backend --include-workspace-root=false && npm run build -w backend
+    # Applies database migrations and the (idempotent) seed on every start, then starts the API.
+    startCommand: node backend/dist/db/migrate.js && node backend/dist/db/seed.js && node backend/dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_MODE
+        value: local
+      - key: APP_JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: karylle-cele-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "false"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: OWNER_EMAIL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_FAST_MODEL
+        value: openai/gpt-oss-20b
+      - key: GEMINI_MODEL
+        value: gemini-3.8-flash,gemini-3.1-flash-lite
+      - key: GEMINI_API_STYLE
+        value: openai
+      - key: AI_TIMEOUT_MS
+        value: "120000"
+
+databases:
+  - name: karylle-cele-db
+    plan: free
+    region: singapore
+    databaseName: karylle_cele
+    user: karylle

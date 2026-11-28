@@ -60,6 +60,16 @@ export const geminiJson = (content: unknown) =>
     { status: 200 },
   );
 
+export const geminiOpenAiJson = (content: unknown) =>
+  new Response(
+    JSON.stringify({
+      model: 'gemini-test',
+      choices: [{ message: { role: 'assistant', content: typeof content === 'string' ? content : JSON.stringify(content) }, finish_reason: 'stop' }],
+      usage: { prompt_tokens: 40, completion_tokens: 20 },
+    }),
+    { status: 200 },
+  );
+
 export const httpError = (status: number, message = 'error') => new Response(JSON.stringify({ error: { message } }), { status });
 
 export interface TestApp {
@@ -79,6 +89,7 @@ export function buildTestApp(pool: pg.Pool, envOverrides: Record<string, string>
     GROQ_API_KEY: 'gsk_testkey_abcdefghijklmnop',
     GEMINI_API_KEY: 'AIzaTestKey_abcdefghijklmnop',
     AI_MAX_RETRIES: '1',
+    GEMINI_API_STYLE: 'native',
     RATE_LIMIT_AI_PER_MINUTE: '1000',
     RATE_LIMIT_AUTH_PER_15MIN: '1000',
     LOG_LEVEL: 'silent',

@@ -2,7 +2,7 @@ import { buildSeedBank } from '@karylle/shared';
 import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildTestApp, geminiJson, groqJson, httpError, registerUser, resetDatabase, type TestApp } from './helpers';
+import { buildTestApp, geminiJson, geminiOpenAiJson, groqJson, httpError, registerUser, resetDatabase, type TestApp } from './helpers';
 
 let pool: pg.Pool;
 let t: TestApp;
@@ -245,6 +245,18 @@ describe('AI explanations, fallback and tutor', () => {
     const third = await send();
     expect(third.status).toBe(429);
     expect(third.body.error.code).toBe('rate_limited');
+  });
+
+  it('uses the Gemini OpenAI-compatible endpoint with the key as a Bearer token', async () => {
+    const compat = buildTestApp(pool, { GEMINI_API_STYLE: 'openai' });
+    const tok = (await registerUser(compat.app, `compat${Date.now()}@example.com`)).accessToken;
+    compat.groq.enqueue(() => groqJson({ questions: [{ ...goodItem, stem: goodItem.stem.replace('8 m', '7 m'), verification: { expression: '12*7^2/8', expected_value: 73.5 }, choices: goodItem.choices.map((c) => (c.label === 'B' ? { ...c, text: '73.5 kN·m' } : c)) }] }));
+    compat.gemini.enqueue(() => geminiOpenAiJson(review('B', true)));
+    const res = await request(compat.app).post('/api/ai/generate').set({ Authorization: `Bearer ${tok}` }).send({ subject: 'SAD', count: 1 });
+    expect(res.body.questions[0].validation.status).toBe('verified');
+    expect(compat.gemini.calls[0].url).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions');
+    expect(compat.gemini.calls[0].headers.Authorization).toBe('Bearer AIzaTestKey_abcdefghijklmnop');
+    expect(compat.gemini.calls[0].body.response_format).toEqual({ type: 'json_object' });
   });
 
   it('creates similar template questions deterministically without AI', async () => {

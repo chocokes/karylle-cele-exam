@@ -67,7 +67,7 @@ export default function SyncScreen() {
           <KeyValue k="Offline-generated questions to register" v={String(refs.length)} />
           <KeyValue k="Conflicts resolved (newer server copy kept)" v={String(meta.conflictsResolved)} />
           <KeyValue k="This device" v={meta.deviceId} />
-          <KeyValue k="Server" v={api.baseUrl} />
+          <KeyValue k="Server" v={api.baseUrl || 'Not set (Settings → Server)'} />
           <KeyValue k="Clock correction" v={`${(getClockOffset() / 1000).toFixed(1)} s`} />
           <KeyValue k="Sync cursor" v={String(meta.cursor)} />
         </Col>

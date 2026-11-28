@@ -1,6 +1,6 @@
 import { Fragment, memo } from 'react';
 import { Text, View } from 'react-native';
-import { mathToPlain } from '@karylle/shared';
+import { mathToPlain, normalizeMathDelimiters } from '@karylle/shared';
 import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radius, space, type as typeScale } from '@/theme/tokens';
 import { Formula } from './math/MathText';
@@ -25,7 +25,7 @@ function Inline({ text, color }: { text: string; color: string }) {
 function MarkdownBase({ source, color }: { source: string; color?: string }) {
   const { colors } = useTheme();
   const c = color ?? colors.text;
-  const lines = source.replace(/\r/g, '').split('\n');
+  const lines = normalizeMathDelimiters(source).replace(/\r/g, '').split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
   while (i < lines.length) {

@@ -36,7 +36,7 @@ export const AI_ROUTES: Record<AiTask, TaskRoute> = {
 
 export interface AiConfig {
   groq: { apiKey: string; model: string; fastModel: string; baseUrl: string };
-  gemini: { apiKey: string; model: string; baseUrl: string };
+  gemini: { apiKey: string; model: string; models: string[]; modelTimeoutMs: number; baseUrl: string; apiStyle: 'openai' | 'native' };
   timeoutMs: number;
   maxRetries: number;
 }
@@ -51,8 +51,11 @@ export function buildAiConfig(env: Env): AiConfig {
     },
     gemini: {
       apiKey: env.GEMINI_API_KEY,
-      model: env.GEMINI_MODEL,
+      model: env.GEMINI_MODEL.split(',')[0].trim(),
+      models: env.GEMINI_MODEL.split(',').map((m) => m.trim()).filter(Boolean),
+      modelTimeoutMs: env.GEMINI_MODEL_TIMEOUT_MS,
       baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+      apiStyle: env.GEMINI_API_STYLE,
     },
     timeoutMs: env.AI_TIMEOUT_MS,
     maxRetries: env.AI_MAX_RETRIES,
