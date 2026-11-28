@@ -1,0 +1,14 @@
+{
+  "name": "Karylle CELE Exam",
+  "short_name": "CELE Exam",
+  "description": "AI-powered Civil Engineer Licensure Examination simulator (PRC 2026 program).",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0B1F3A",
+  "theme_color": "#0B1F3A",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

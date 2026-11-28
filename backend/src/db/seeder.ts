@@ -34,13 +34,27 @@ export async function seedDatabase(pool: pg.Pool, log: (m: string) => void = () 
       );
     }
     let inserted = 0;
+    let updated = 0;
     for (const q of buildSeedBank()) {
-      const exists = await db.query('select 1 from questions where id = $1', [q.id]);
-      if (exists.rowCount) continue; // never overwrite verification results of existing seed questions
-      const r = await upsertQuestion(db, q, { ownerId: null });
-      if (r === 'inserted') inserted++;
+      const existing = await db.query('select content_hash, validation_status, deterministic_check, gemini_check, validation_notes, validated_at from questions where id = $1', [q.id]);
+      if (!existing.rowCount) {
+        if ((await upsertQuestion(db, q, { ownerId: null })) === 'inserted') inserted++;
+        continue;
+      }
+      const row = existing.rows[0];
+      if (row.content_hash === q.contentHash) continue;
+      // Seed wording changed in a new release: update the content but keep any verification already recorded.
+      const keep = row.validation_status !== 'pending' || row.gemini_check !== 'not_run';
+      await upsertQuestion(
+        db,
+        keep
+          ? { ...q, validation: { status: row.validation_status, deterministic: row.deterministic_check, gemini: row.gemini_check, notes: row.validation_notes, checkedAt: row.validated_at ? new Date(row.validated_at).toISOString() : null } }
+          : q,
+        { ownerId: null },
+      );
+      updated++;
     }
-    log(`subjects: ${SUBJECTS.length}, topics: ${ALL_TOPICS.length}, formulas: ${FORMULAS.length}, new seed questions: ${inserted}`);
-    return { inserted };
+    log(`subjects: ${SUBJECTS.length}, topics: ${ALL_TOPICS.length}, formulas: ${FORMULAS.length}, new seed questions: ${inserted}, updated: ${updated}`);
+    return { inserted, updated };
   });
 }

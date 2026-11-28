@@ -362,12 +362,12 @@ const DEFS: ConceptualDef[] = [
   },
   {
     key: 'ge.ucs-cu', subject: 'HGE', topic: 'GE-SST', subtopic: 'Unconfined compression test', difficulty: 'beginner', type: 'formula',
-    stem: 'An unconfined compression test on a saturated clay gives an unconfined compressive strength q_u. What is the undrained shear strength c_u?',
-    correct: 'c_u = q_u / 2',
+    stem: 'An unconfined compression test on a saturated clay gives an unconfined compressive strength $q_u$. What is the undrained shear strength $c_u$?',
+    correct: '$c_u = q_u/2$',
     wrong: [
-      { text: 'c_u = q_u', mistake: 'wrong_formula', rationale: 'q_u is the diameter of the Mohr circle; c_u is its radius.' },
-      { text: 'c_u = 2q_u', mistake: 'arithmetic', rationale: 'Inverted the relationship.' },
-      { text: 'c_u = q_u tan φ', mistake: 'conceptual', rationale: 'For saturated clay under undrained loading, φ_u ≈ 0.' },
+      { text: '$c_u = q_u$', mistake: 'wrong_formula', rationale: '$q_u$ is the diameter of the Mohr circle; $c_u$ is its radius.' },
+      { text: '$c_u = 2q_u$', mistake: 'arithmetic', rationale: 'Inverted the relationship.' },
+      { text: '$c_u = q_u \\tan\\phi$', mistake: 'conceptual', rationale: 'For saturated clay under undrained loading, $\\phi_u \\approx 0$.' },
     ],
     explanation: 'With σ₃ = 0 and σ₁ = q_u, the Mohr circle has radius q_u/2. Under undrained conditions (φ_u = 0) the failure envelope is horizontal, so c_u equals the radius.',
     steps: ['σ₃ = 0, σ₁ = q_u.', 'Radius = q_u/2 = c_u (φ_u = 0).'],
@@ -378,7 +378,7 @@ const DEFS: ConceptualDef[] = [
   {
     key: 'ge.quick-condition', subject: 'HGE', topic: 'GE-FFS', subtopic: 'Seepage — quick condition', difficulty: 'intermediate', type: 'conceptual',
     stem: 'A "quick" (boiling) condition in sand occurs when:',
-    correct: 'Upward seepage reduces the effective stress to zero (i ≥ i_cr)',
+    correct: 'Upward seepage reduces the effective stress to zero ($i \\geq i_{cr}$)',
     wrong: [
       { text: 'Downward seepage increases the effective stress', mistake: 'conceptual', rationale: 'Downward seepage stabilizes the soil.' },
       { text: 'The water table drops below the sand layer', mistake: 'misinterpretation', rationale: 'Lowering the water table increases effective stress.' },
@@ -393,11 +393,11 @@ const DEFS: ConceptualDef[] = [
   {
     key: 'ge.k-order', subject: 'HGE', topic: 'GE-LEP', subtopic: 'Earth pressure coefficients', difficulty: 'beginner', type: 'conceptual',
     stem: 'For the same cohesionless backfill, which ordering of earth pressure coefficients is correct?',
-    correct: 'Kp > K₀ > Ka',
+    correct: '$K_p > K_0 > K_a$',
     wrong: [
-      { text: 'Ka > K₀ > Kp', mistake: 'conceptual', rationale: 'Active pressure is the smallest, passive the largest.' },
-      { text: 'K₀ > Kp > Ka', mistake: 'conceptual', rationale: 'Passive pressure exceeds the at-rest value.' },
-      { text: 'Kp = K₀ = Ka', mistake: 'misinterpretation', rationale: 'Wall movement changes the lateral pressure state.' },
+      { text: '$K_a > K_0 > K_p$', mistake: 'conceptual', rationale: 'Active pressure is the smallest, passive the largest.' },
+      { text: '$K_0 > K_p > K_a$', mistake: 'conceptual', rationale: 'Passive pressure exceeds the at-rest value.' },
+      { text: '$K_p = K_0 = K_a$', mistake: 'misinterpretation', rationale: 'Wall movement changes the lateral pressure state.' },
     ],
     explanation: 'Wall movement away from the soil reduces pressure to the active state; no movement gives at-rest; movement into the soil mobilizes passive resistance.',
     steps: ['Active: wall moves away — minimum.', 'At rest: no movement.', 'Passive: wall pushes soil — maximum.'],

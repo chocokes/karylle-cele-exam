@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "Karylle CELE Exam",
+    "slug": "karylle-cele-exam",
+    "version": "1.0.0",
+    "description": "AI-powered Civil Engineer Licensure Examination (CELE) simulator for the PRC 2026 program.",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "karyllecele",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0B1F3A",
+    "primaryColor": "#00B8D9",
+    "ios": {
+      "bundleIdentifier": "ph.karylle.celeexam",
+      "buildNumber": "1",
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "ph.karylle.celeexam",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1F3A",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "permissions": ["INTERNET", "ACCESS_NETWORK_STATE"],
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.CAMERA"],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Karylle CELE Exam",
+      "shortName": "CELE Exam",
+      "lang": "en",
+      "themeColor": "#0B1F3A",
+      "backgroundColor": "#0B1F3A",
+      "display": "standalone",
+      "startUrl": "/"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0B1F3A",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 96
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {}
+    }
+  }
+}
