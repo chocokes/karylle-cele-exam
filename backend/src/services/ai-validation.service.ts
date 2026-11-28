@@ -22,6 +22,14 @@ export interface DeterministicResult {
   status: 'pass' | 'fail' | 'not_applicable';
   computed: number | null;
   detail: string;
+  /** True when the only discrepancy is a factor of 1000ⁿ (a unit-prefix presentation mismatch). */
+  scaleOnly?: boolean;
+}
+
+function isPowerOf1000Ratio(a: number, b: number): boolean {
+  if (!a || !b) return false;
+  const r = Math.abs(a / b);
+  return [1e3, 1e6, 1e-3, 1e-6].some((f) => Math.abs(r / f - 1) < 0.015);
 }
 
 /** Converts a Groq payload into a Question and runs structural checks. Throws on unrecoverable problems. */
@@ -104,7 +112,7 @@ export function deterministicCheck(q: Question, expectedValue?: number | null, e
   let computed = tryEvaluate(q.verificationExpression);
   if (computed === null) return { status: 'fail', computed: null, detail: `Expression could not be evaluated: ${q.verificationExpression}` };
   if (expectedValue != null && !approxEqual(computed, expectedValue, 0.01)) {
-    return { status: 'fail', computed, detail: `Expression evaluates to ${computed}, generator expected ${expectedValue}.` };
+    return { status: 'fail', computed, detail: `Expression evaluates to ${computed}, generator expected ${expectedValue}.`, scaleOnly: isPowerOf1000Ratio(computed, expectedValue) };
   }
   const keyed = q.choices.find((c) => c.isCorrect)!;
   // The generator may compute in kN while the choices are written in MN (etc.): rescale by the SI prefix only.
@@ -119,6 +127,7 @@ export function deterministicCheck(q: Question, expectedValue?: number | null, e
       status: 'fail',
       computed,
       detail: `Computed ${computed} does not match keyed choice ${keyed.label} (${keyed.text})${better ? `; it matches choice ${better.label} instead` : ''}.`,
+      scaleOnly: !better && isPowerOf1000Ratio(computed, keyedValue),
     };
   }
   const clash = q.choices.find((c) => !c.isCorrect && (() => { const v = parseNumericChoice(c.text); return v !== null && approxEqual(v, computed, 0.002); })());
@@ -135,6 +144,15 @@ const CRITICAL = ['mathematical_correctness', 'formula_selection', 'unit_consist
 /** Combines the deterministic check and the Gemini review into a validation status. */
 export function decideStatus(det: DeterministicResult, review: GeminiReview | null, keyed: string, geminiError?: string): QuestionValidation {
   const now = new Date().toISOString();
+  if (det.status === 'fail' && det.scaleOnly && review && review.agrees_with_key && review.independent_answer === keyed && review.checks.correct_answer === 'pass') {
+    return {
+      status: 'needs_review',
+      deterministic: 'fail',
+      gemini: 'agree',
+      checkedAt: now,
+      notes: `Gemini independently agrees with the key; the calculator result differs only by a unit prefix (×1000): ${det.detail}`,
+    };
+  }
   if (det.status === 'fail') {
     return { status: 'flagged', deterministic: 'fail', gemini: review ? (review.agrees_with_key ? 'agree' : 'disagree') : geminiError ? 'unavailable' : 'not_run', checkedAt: now, notes: `Deterministic check failed: ${det.detail}` };
   }

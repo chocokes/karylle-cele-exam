@@ -28,26 +28,57 @@ export class AiOutputError extends Error {
   }
 }
 
-/** Extracts a JSON object from model output that may contain code fences or prose. */
+/** Escapes lone backslashes (LaTeX such as \frac, \gamma) so model output becomes valid JSON. */
+export function repairJsonBackslashes(text: string): string {
+  return text
+    // \frac, \beta, \theta, \nu, \rho … would otherwise be read as JSON escapes (\f, \b, \t, \n, \r)
+    .replace(/(?<!\\)\\(?=(frac|dfrac|tfrac|beta|bar|times|theta|tau|text|tan|triangle|nu|neq|nabla|not|rho|right|rm|bf|bigg?)\b)/g, '\\\\')
+    // any other backslash that is not a valid JSON escape
+    .replace(/(?<!\\)\\(?!["\\/bfnrtu])/g, '\\\\');
+}
+
+function parseLoose(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return JSON.parse(repairJsonBackslashes(text));
+  }
+}
+
+/** Restores LaTeX commands that a JSON parser turned into control characters (\f + "rac" → \frac). */
+export function fixLatexControlChars<T>(value: T): T {
+  if (typeof value === 'string') {
+    return value
+      .replace(/\u000c(?=(rac|rac\{))/g, '\\f')
+      .replace(/\u0008(?=(eta|ar|ig))/g, '\\b')
+      .replace(/\t(?=(heta|au|imes|ext|an\b|riangle))/g, '\\t')
+      .replace(/\r(?=(ho|ight|m\b))/g, '\\r')
+      .replace(/\n(?=(u\b|eq\b|abla))/g, '\\n') as unknown as T;
+  }
+  if (Array.isArray(value)) return value.map((v) => fixLatexControlChars(v)) as unknown as T;
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fixLatexControlChars(v)])) as T;
+  }
+  return value;
+}
+
+/** Extracts a JSON object from model output that may contain code fences, prose or unescaped LaTeX. */
 export function extractJson(text: string): unknown {
   const trimmed = text.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    /* fall through */
-  }
+  const candidates = [trimmed];
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
-  if (fenced) {
-    try {
-      return JSON.parse(fenced[1]);
-    } catch {
-      /* fall through */
-    }
-  }
+  if (fenced) candidates.push(fenced[1]);
   const start = trimmed.indexOf('{');
   const end = trimmed.lastIndexOf('}');
-  if (start >= 0 && end > start) return JSON.parse(trimmed.slice(start, end + 1));
-  throw new Error('No JSON object found in model output');
+  if (start >= 0 && end > start) candidates.push(trimmed.slice(start, end + 1));
+  for (const c of candidates) {
+    try {
+      return fixLatexControlChars(parseLoose(c));
+    } catch {
+      /* try the next candidate */
+    }
+  }
+  throw new Error('No valid JSON object found in model output');
 }
 
 /**
@@ -80,6 +111,14 @@ export class AiProviderService {
   }
 
   async complete(task: AiTask, messages: ChatMessage[], userId: string | null, overrides: { json?: boolean; maxTokens?: number; temperature?: number } = {}): Promise<AiCallResult> {
+    const effort: Record<AiTask, 'low' | 'medium' | 'high'> = {
+      question_generation: 'high',
+      explanation: 'medium',
+      tutor: 'medium',
+      translation: 'low',
+      math_verification: 'medium',
+      quality_verification: 'medium',
+    };
     const route = AI_ROUTES[task];
     const json = overrides.json ?? route.json;
     const started = Date.now();
@@ -99,6 +138,7 @@ export class AiProviderService {
               json,
               temperature: overrides.temperature ?? route.temperature,
               maxTokens: overrides.maxTokens ?? route.maxTokens,
+              reasoningEffort: effort[task],
             });
             await this.logUsage({ userId, task, provider: p, model: r.model, success: true, fallbackUsed: p !== route.primary, latencyMs: Date.now() - t0, promptTokens: r.promptTokens, completionTokens: r.completionTokens });
             return r;
@@ -150,6 +190,19 @@ export class AiProviderService {
         { role: 'assistant', content: last.text.slice(0, 12000) },
         { role: 'user', content: `Your previous output did not match the required JSON schema: ${problem}. Return ONLY the corrected JSON object, no prose.` },
       ];
+    }
+    // Groq produced unusable JSON twice: try the fallback provider once before giving up.
+    const route = AI_ROUTES[task];
+    if (last && last.provider === route.primary && route.fallback && this.providers[route.fallback].isConfigured()) {
+      const fb = await this.providers[route.fallback].complete({ messages, json: true, temperature: overrides.temperature ?? route.temperature, maxTokens: overrides.maxTokens ?? route.maxTokens }).catch(() => null);
+      if (fb) {
+        try {
+          const res = schema.safeParse(extractJson(fb.text));
+          if (res.success) return { provider: route.fallback, model: fb.model, fallbackUsed: true, latencyMs: 0, data: res.data };
+        } catch {
+          /* fall through */
+        }
+      }
     }
     throw new AiOutputError('AI output failed schema validation', last!.provider, last!.text.slice(0, 2000));
   }

@@ -37,6 +37,8 @@ export interface CompletionRequest {
   maxTokens: number;
   json: boolean;
   model?: string;
+  /** For reasoning models that support it (Groq gpt-oss): low | medium | high. */
+  reasoningEffort?: 'low' | 'medium' | 'high';
 }
 
 export interface CompletionResult {

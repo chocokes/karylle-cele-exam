@@ -35,6 +35,7 @@ export class GroqService implements ChatProvider {
       max_tokens: req.maxTokens,
     };
     if (req.json) body.response_format = { type: 'json_object' };
+    if (req.reasoningEffort && /gpt-oss/.test(model)) body.reasoning_effort = req.reasoningEffort;
     const res = await fetchWithTimeout(
       this.fetchImpl,
       `${this.cfg.groq.baseUrl}/chat/completions`,
@@ -49,10 +50,18 @@ export class GroqService implements ChatProvider {
     const raw = await res.text();
     if (!res.ok) {
       let message = raw.slice(0, 300);
+      let failedGeneration: string | null = null;
       try {
-        message = JSON.parse(raw)?.error?.message ?? message;
+        const err = JSON.parse(raw)?.error;
+        message = err?.message ?? message;
+        failedGeneration = typeof err?.failed_generation === 'string' ? err.failed_generation : null;
       } catch {
         /* not JSON */
+      }
+      // Groq's JSON mode rejects output that is not strictly valid JSON (usually LaTeX backslashes such as \frac).
+      // The attempted output is returned; hand it to the caller, which repairs and schema-validates it.
+      if (res.status === 400 && req.json && failedGeneration) {
+        return { text: failedGeneration, model, promptTokens: null, completionTokens: null };
       }
       throw new AiProviderError('groq', classifyHttpStatus(res.status), `Groq HTTP ${res.status}: ${scrubSecrets(message)}`, res.status);
     }
