@@ -112,7 +112,7 @@ export class AiProviderService {
 
   async complete(task: AiTask, messages: ChatMessage[], userId: string | null, overrides: { json?: boolean; maxTokens?: number; temperature?: number } = {}): Promise<AiCallResult> {
     const effort: Record<AiTask, 'low' | 'medium' | 'high'> = {
-      question_generation: 'high',
+      question_generation: 'medium',
       explanation: 'medium',
       tutor: 'medium',
       translation: 'low',

@@ -63,6 +63,10 @@ export class GroqService implements ChatProvider {
       if (res.status === 400 && req.json && failedGeneration) {
         return { text: failedGeneration, model, promptTokens: null, completionTokens: null };
       }
+      if (res.status === 400 && req.json && failedGeneration === '') {
+        // Empty attempt = the reasoning budget was used up before any JSON was written.
+        throw new AiProviderError('groq', 'truncated', 'Groq JSON output was empty (token budget exhausted)', 400);
+      }
       throw new AiProviderError('groq', classifyHttpStatus(res.status), `Groq HTTP ${res.status}: ${scrubSecrets(message)}`, res.status);
     }
     let data: any;

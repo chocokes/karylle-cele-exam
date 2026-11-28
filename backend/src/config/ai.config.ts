@@ -25,9 +25,9 @@ export interface TaskRoute {
 }
 
 export const AI_ROUTES: Record<AiTask, TaskRoute> = {
-  question_generation: { primary: 'groq', fallback: 'gemini', temperature: 0.7, maxTokens: 8000, json: true },
-  tutor: { primary: 'groq', fallback: 'gemini', temperature: 0.4, maxTokens: 2500, json: false },
-  explanation: { primary: 'groq', fallback: 'gemini', temperature: 0.3, maxTokens: 2500, json: true },
+  question_generation: { primary: 'groq', fallback: 'gemini', temperature: 0.7, maxTokens: 16000, json: true },
+  tutor: { primary: 'groq', fallback: 'gemini', temperature: 0.4, maxTokens: 6000, json: false },
+  explanation: { primary: 'groq', fallback: 'gemini', temperature: 0.3, maxTokens: 6000, json: true },
   translation: { primary: 'groq', fallback: 'gemini', temperature: 0.2, maxTokens: 2500, json: true },
   // Independent checks are Gemini-only: falling back to Groq would no longer be independent of the generator.
   math_verification: { primary: 'gemini', fallback: null, temperature: 0, maxTokens: 2500, json: true },
