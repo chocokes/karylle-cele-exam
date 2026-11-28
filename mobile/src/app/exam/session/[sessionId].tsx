@@ -1,5 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -193,6 +194,7 @@ export default function ExamSession() {
 
   const header = (
     <View style={{ backgroundColor: colors.nav, paddingTop: insets.top + 8, paddingBottom: 8, paddingHorizontal: l.gutter, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <StatusBar style="light" />
       <IconButton icon="chevronLeft" label="Leave examination (timer keeps running)" color="#fff" onPress={() => setLeaveOpen(true)} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Txt numberOfLines={1} style={{ color: '#fff', fontFamily: fonts.semibold, fontSize: l.isPhone ? 14 : 16 }}>{l.isPhone ? def.shortName : def.name}</Txt>

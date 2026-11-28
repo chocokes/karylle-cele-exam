@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +63,7 @@ export default function Login() {
   const wide = !l.isPhone;
   return (
     <View testID="login" style={{ flex: 1, backgroundColor: palette.navy900 }}>
+      <StatusBar style="light" />
       <EngineeringGrid />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: l.gutter, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }}>

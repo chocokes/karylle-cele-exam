@@ -21,3 +21,6 @@ mobile/ios/
 test-results/
 playwright-report/
 .pgdata/
+*.apk
+*.aab
+release/

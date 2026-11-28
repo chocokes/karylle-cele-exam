@@ -459,10 +459,11 @@ export function Spinner({ label }: { label?: string }) {
 export function Dialog({ visible, onClose, title, children, actions, testID, wide }: { visible: boolean; onClose: () => void; title: string; children?: ReactNode; actions?: ReactNode; testID?: string; wide?: boolean }) {
   const { colors } = useTheme();
   const l = useLayout();
+  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <Pressable accessibilityLabel="Close dialog" onPress={onClose} style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: l.isPhone ? 'flex-end' : 'center', alignItems: 'center', padding: l.isPhone ? 0 : space.xl }}>
-        <Pressable testID={testID} onPress={() => undefined} style={{ width: '100%', maxWidth: wide ? 720 : 480, maxHeight: '90%', backgroundColor: colors.surface, borderRadius: radius.xl, borderBottomLeftRadius: l.isPhone ? 0 : radius.xl, borderBottomRightRadius: l.isPhone ? 0 : radius.xl, padding: space.xl, gap: space.md }}>
+        <Pressable testID={testID} onPress={() => undefined} style={{ width: '100%', maxWidth: wide ? 720 : 480, maxHeight: '90%', backgroundColor: colors.surface, borderRadius: radius.xl, borderBottomLeftRadius: l.isPhone ? 0 : radius.xl, borderBottomRightRadius: l.isPhone ? 0 : radius.xl, padding: space.xl, paddingBottom: space.xl + (l.isPhone ? insets.bottom : 0), gap: space.md }}>
           <Txt variant="h2" accessibilityRole="header">{title}</Txt>
           <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space.md }}>{children}</ScrollView>
           {actions ? <Row gap={space.sm} justify="flex-end" wrap>{actions}</Row> : null}

@@ -102,7 +102,11 @@ export const api = {
     if (!session?.refreshToken) return null;
     refreshing ??= (async () => {
       try {
-        const res = await rawFetch('/api/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken: session!.refreshToken }) });
+        const res = await rawFetch('/api/auth/refresh', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken: session!.refreshToken }),
+        });
         if (!res.ok) {
           if (res.status === 401) await api.setSession(null);
           return null;
@@ -163,7 +167,10 @@ async function rawFetch(path: string, init: RequestInit, timeoutMs = 75_000): Pr
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const sentAt = Date.now();
   try {
-    const res = await fetch(`${baseUrl}${path}`, { ...init, signal: controller.signal });
+    // Every request body this client sends is JSON; without the header the API cannot parse it (HTTP 400).
+    const headers = new Headers(init.headers);
+    if (typeof init.body === 'string' && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+    const res = await fetch(`${baseUrl}${path}`, { ...init, headers, signal: controller.signal });
     setReachable(true);
     (res as any)._sentAt = sentAt;
     (res as any)._receivedAt = Date.now();

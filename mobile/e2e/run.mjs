@@ -329,6 +329,41 @@ async function crossDeviceAndOffline(browser, email) {
   await ipad.close();
 }
 
+async function expiredTokenFlow(browser, email) {
+  log('\n▶ Expired access token (app reopened after the 60-minute token lifetime)');
+  const ctx = await browser.newContext(VIEWPORTS['large-android']);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(`${BASE}/`);
+  await page.getByTestId('onboarding-skip').click();
+  await page.getByTestId('auth-email').fill(email);
+  await page.getByTestId('auth-password').fill('password123');
+  await page.getByTestId('auth-submit').click();
+  await page.getByTestId('home-screen').waitFor({ timeout: 15000 });
+  // Replace the access token with an expired/invalid one, as after an hour, then reopen the app.
+  const before = await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('karylle.session'));
+    const old = s.refreshToken;
+    s.accessToken = 'expired.' + s.accessToken.split('.').slice(1).join('.');
+    localStorage.setItem('karylle.session', JSON.stringify(s));
+    return old;
+  });
+  await page.reload();
+  await page.getByTestId('home-screen').waitFor({ timeout: 20000 });
+  await page.waitForFunction((old) => {
+    const s = JSON.parse(localStorage.getItem('karylle.session') || 'null');
+    return s && s.refreshToken !== old;
+  }, before, { timeout: 20000 }).catch(() => undefined);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('karylle.session') || 'null'));
+  check('expired access token is refreshed silently (user stays signed in)', !!after && after.refreshToken !== before && /Signed in as/.test(await page.textContent('[data-testid="home-screen"]')));
+  await goto(page, 'sync', 'sync-screen');
+  await page.getByTestId('sync-now').click();
+  await page.waitForFunction(() => document.body.innerText.includes('Up to date'), null, { timeout: 30000 }).then(() => true, () => false)
+    .then((ok) => check('authenticated requests work after the refresh (sync)', ok));
+  check('expired token: no runtime errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await ctx.close();
+}
+
 async function autoSubmitFlow(browser) {
   log('\n▶ Automatic submission when time expires (fake clock), on a phone');
   const ctx = await browser.newContext(VIEWPORTS['large-android']);
@@ -377,13 +412,22 @@ async function themeAndA11y(browser) {
 const browser = await chromium.launch();
 const started = Date.now();
 try {
+  if (process.env.E2E_ONLY === 'expired-token') {
+    // Focused regression run: register through the API, then reopen the app with an expired access token.
+    const email = `token${Date.now()}@example.com`;
+    const r = await fetch(`${API}/api/auth/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'password123', displayName: 'Token Test' }) });
+    if (!r.ok) throw new Error(`register failed: ${r.status}`);
+    await expiredTokenFlow(browser, email);
+    throw Object.assign(new Error('done'), { done: true });
+  }
   await responsiveSuite(browser);
   const email = await examFlows(browser);
   await crossDeviceAndOffline(browser, email);
+  await expiredTokenFlow(browser, email);
   await autoSubmitFlow(browser);
   await themeAndA11y(browser);
 } catch (e) {
-  check('suite completed without crashing', false, e.stack?.split('\n').slice(0, 4).join(' '));
+  if (!e.done) check('suite completed without crashing', false, e.stack?.split('\n').slice(0, 4).join(' '));
 } finally {
   await browser.close();
 }

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,10 +31,34 @@ export default function Onboarding() {
   };
   const slide = SLIDES[i];
   const wide = !l.isPhone;
+  const dots = (
+    <Row gap={6}>
+      {SLIDES.map((_, k) => (
+        <View key={k} style={{ width: k === i ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: k === i ? colors.accent : wide ? colors.border : 'rgba(255,255,255,0.3)' }} />
+      ))}
+    </Row>
+  );
+  const buttons = (
+    <Row gap={space.sm} justify="space-between">
+      <Button title="Skip" variant="ghost" onPress={finish} testID="onboarding-skip" />
+      {i < SLIDES.length - 1 ? (
+        <Button title="Next" iconRight="chevronRight" onPress={() => setI(i + 1)} testID="onboarding-next" />
+      ) : (
+        <Button title="Get started" variant="accent" iconRight="chevronRight" onPress={finish} testID="onboarding-start" />
+      )}
+    </Row>
+  );
+  const actions = (
+    <>
+      {dots}
+      {buttons}
+    </>
+  );
   return (
     <View testID="onboarding" style={{ flex: 1, backgroundColor: palette.navy900 }}>
+      <StatusBar style="light" />
       <EngineeringGrid />
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: l.gutter, paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: l.gutter, paddingTop: insets.top + space.xl, paddingBottom: wide ? insets.bottom + space.xl : space.lg }}>
         <View style={{ width: '100%', maxWidth: 1040, alignSelf: 'center', flexDirection: wide ? 'row' : 'column', gap: space.xxl, alignItems: 'center' }}>
           <View style={{ flex: wide ? 1 : undefined, gap: space.lg, alignItems: wide ? 'flex-start' : 'center' }}>
             <Row gap={12}>
@@ -60,22 +85,17 @@ export default function Onboarding() {
                 ))}
               </View>
             ) : null}
-            <Row gap={6}>
-              {SLIDES.map((_, k) => (
-                <View key={k} style={{ width: k === i ? 22 : 8, height: 8, borderRadius: 4, backgroundColor: k === i ? colors.accent : colors.border }} />
-              ))}
-            </Row>
-            <Row gap={space.sm} justify="space-between">
-              <Button title="Skip" variant="ghost" onPress={finish} testID="onboarding-skip" />
-              {i < SLIDES.length - 1 ? (
-                <Button title="Next" iconRight="chevronRight" onPress={() => setI(i + 1)} testID="onboarding-next" />
-              ) : (
-                <Button title="Get started" variant="accent" iconRight="chevronRight" onPress={finish} testID="onboarding-start" />
-              )}
-            </Row>
+            {wide ? actions : null}
           </Card>
         </View>
       </ScrollView>
+      {wide ? null : (
+        // Phones: keep Skip / Next always visible above the system navigation bar.
+        <View style={{ paddingHorizontal: l.gutter, paddingTop: space.md, paddingBottom: insets.bottom + space.md, gap: space.md, backgroundColor: palette.navy900, borderTopWidth: 1, borderTopColor: 'rgba(0,184,217,0.2)' }}>
+          <Row justify="center">{dots}</Row>
+          <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: 6 }}>{buttons}</View>
+        </View>
+      )}
     </View>
   );
 }

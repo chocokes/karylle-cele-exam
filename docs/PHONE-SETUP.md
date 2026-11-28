@@ -14,7 +14,7 @@ What works offline with no server: board simulations (timer, autosave, auto-subm
 **Needs your backend (step 2):** AI question generation, AI explanations, the AI Tutor, Gemini verification, and syncing between devices.
 
 App details: version **1.0.0** (versionCode 1), package `ph.karylle.celeexam`, Android **7.0 or newer** (arm64 / armv7 / x86_64).
-Permissions: **Internet** and **network state** only.
+Permissions: **Internet**, **network state** and **Wi-Fi state** only (used to reach your server and to detect when you are offline). Android grants these automatically; the app never asks for camera, microphone, location, contacts or storage.
 
 ## 2. Put the backend online (one-time, about 10 minutes)
 
