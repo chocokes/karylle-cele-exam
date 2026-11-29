@@ -31,6 +31,16 @@ alter table ai_tutor_messages        enable row level security;
 alter table study_progress           enable row level security;
 alter table sync_mutations           enable row level security;
 
+-- Policies and grants for Supabase's API role `authenticated`. On plain PostgreSQL hosts where that role
+-- does not exist (see migration 0001) they are skipped; RLS stays enabled, and the backend, as table owner,
+-- enforces per-user access in every query.
+do $rls$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+    raise notice 'Role authenticated not found: RLS policies and grants for the Supabase API skipped.';
+    return;
+  end if;
+  execute $policies$
 -- Reference data: readable by signed-in users only.
 create policy subjects_read on subjects for select to authenticated using (true);
 create policy topics_read on topics for select to authenticated using (true);
@@ -98,3 +108,6 @@ grant insert, update, delete on user_profiles, user_devices, examinations, exami
 grant select on user_profiles, user_devices, examinations, examination_sessions, student_answers,
   practice_attempts, incorrect_questions, bookmarked_questions, formula_favorites, ai_tutor_conversations to authenticated;
 grant insert, update on questions to authenticated;
+  $policies$;
+end
+$rls$;

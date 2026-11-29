@@ -2,16 +2,31 @@
 -- Compatibility layer so the same migrations run on Supabase and on plain PostgreSQL (local dev / CI).
 -- On Supabase the roles, the `auth` schema and auth.uid() already exist and nothing here changes them.
 
+-- Managed PostgreSQL hosts (e.g. Render) may not let the database user create roles. Then the roles are
+-- skipped, and migration 0003 skips the policies for them: the backend connects as the table owner and
+-- scopes every query by user itself, so the API stays protected either way.
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'anon') then
-    create role anon nologin;
+    begin
+      create role anon nologin;
+    exception when insufficient_privilege then
+      raise notice 'Cannot create role anon here; Supabase API roles skipped.';
+    end;
   end if;
   if not exists (select 1 from pg_roles where rolname = 'authenticated') then
-    create role authenticated nologin;
+    begin
+      create role authenticated nologin;
+    exception when insufficient_privilege then
+      raise notice 'Cannot create role authenticated here; Supabase API roles skipped.';
+    end;
   end if;
   if not exists (select 1 from pg_roles where rolname = 'service_role') then
-    create role service_role nologin bypassrls;
+    begin
+      create role service_role nologin bypassrls;
+    exception when insufficient_privilege then
+      raise notice 'Cannot create role service_role here; Supabase API roles skipped.';
+    end;
   end if;
 end
 $$;
